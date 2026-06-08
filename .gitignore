@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+env/
+
+# Secrets — NEVER commit real keys
+.streamlit/secrets.toml
+
+# Model weights (large files)
+*.pt
+*.onnx
+*.weights
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Streamlit
+.streamlit/credentials.toml
