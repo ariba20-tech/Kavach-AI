@@ -89,3 +89,31 @@ OPENAI_API_KEY = "sk-proj-your-new-key-here"
 YOLOv8n (COCO) does **not** have an `ambulance` class.  
 Currently: **bus + truck** trigger emergency corridor (hackathon heuristic).  
 For production: fine-tune on ambulance images from Open Images Dataset.
+
+---
+
+## 🕉 Sacred Aarti Booking (index.html)
+
+A standalone mobile-responsive web app for booking darshan slots at:
+- **Basavanagudi Temple** (Bull Temple Road)
+- **Banashankari Temple** (Kanakapura Road)
+
+### Features
+- **KAVACH AI Integration** — slot capacity auto-adjusts based on live sanctum crowd count
+  - NORMAL crowd → 5 bookings/slot
+  - WARNING (8–14 people) → 4 bookings/slot  
+  - HIGH (15+ people) → 2 bookings/slot + peak slots locked
+- **Real-time Supabase** — all bookings stored and retrieved live
+- **Voice confirmation** — Web Speech API announces booking in English/Kannada
+- **Streamlit embed** — accessible via `pages/2_🕉_Aarti_Booking.py`
+
+### Run standalone
+Open `index.html` in any browser. It connects to Supabase automatically.
+Make sure your Supabase `bookings` table has columns:
+`name, phone, temple, slot, status, devotees, booking_id, crowd_status`
+
+### Run via Streamlit (embedded)
+```bash
+streamlit run app.py
+# Then navigate to "🕉 Aarti Booking" in the sidebar
+```

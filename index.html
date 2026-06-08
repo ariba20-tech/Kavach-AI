@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Sacred Aarti Booking — KAVACH-BLR</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+/* ===================== RESET & BASE ===================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0d0700;
+  --bg2:       #150c02;
+  --bg3:       #1e1205;
+  --card:      rgba(30,18,5,0.85);
+  --border:    rgba(255,160,0,0.18);
+  --gold:      #ffb347;
+  --gold2:     #ff9800;
+  --gold3:     #ffd080;
+  --orange:    #ff5722;
+  --green:     #00ffa6;
+  --red:       #ff4444;
+  --amber:     #ffbe3d;
+  --text:      #f5e6cc;
+  --muted:     rgba(245,230,204,0.5);
+  --muted2:    rgba(245,230,204,0.3);
+  --glow:      rgba(255,160,0,0.35);
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===================== NOISE TEXTURE ===================== */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0;
+}
+
+/* ===================== HERO ===================== */
+.hero {
+  position: relative;
+  text-align: center;
+  padding: 70px 20px 50px;
+  overflow: hidden;
+}
+
+.hero-glow {
+  position: absolute;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(255,140,0,0.22), transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hero-nav {
+  position: absolute;
+  top: 20px; left: 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.nav-back {
+  display: flex; align-items: center; gap: 6px;
+  color: var(--gold);
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+.nav-back:hover { opacity: 1; }
+
+.kavach-badge {
+  background: rgba(255,160,0,0.12);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--gold);
+  position: absolute; top: 20px; right: 20px;
+}
+
+.ai-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0,255,166,0.08);
+  border: 1px solid rgba(0,255,166,0.25);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 11px; font-weight: 600;
+  color: var(--green);
+  margin-bottom: 20px;
+}
+.ai-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 1.5s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.ai-status.offline { color: var(--muted); background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); }
+.ai-status.offline .ai-dot { background: var(--muted); animation: none; }
+
+.om-symbol { font-size: 48px; margin-bottom: 14px; display: block;
+  filter: drop-shadow(0 0 20px rgba(255,160,0,0.7)); }
+
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(36px, 8vw, 64px);
+  color: var(--gold);
+  text-shadow: 0 0 50px rgba(255,160,0,0.6);
+  line-height: 1.1;
+  margin-bottom: 10px;
+}
+
+.hero-sub {
+  letter-spacing: 5px; font-size: 11px;
+  color: var(--muted); text-transform: uppercase;
+  margin-bottom: 20px;
+}
+
+/* Diya row */
+.diyas { display: flex; justify-content: center; gap: 18px; margin: 20px 0; }
+.diya { font-size: 22px; animation: flicker 2s ease-in-out infinite; }
+.diya:nth-child(2) { animation-delay: 0.4s; }
+.diya:nth-child(3) { animation-delay: 0.8s; }
+.diya:nth-child(4) { animation-delay: 0.3s; }
+.diya:nth-child(5) { animation-delay: 0.6s; }
+@keyframes flicker { 0%,100%{transform:scale(1) rotate(-2deg);opacity:1} 50%{transform:scale(1.1) rotate(2deg);opacity:0.85} }
+
+/* ===================== CROWD BANNER ===================== */
+.crowd-banner {
+  max-width: 700px; margin: 0 auto 30px;
+  border-radius: 14px; padding: 14px 18px;
+  display: flex; align-items: center; gap: 12px;
+  backdrop-filter: blur(10px);
+  font-size: 13px; font-weight: 500;
+  transition: all 0.4s;
+}
+.crowd-banner.normal  { background: rgba(0,255,166,0.08); border: 1px solid rgba(0,255,166,0.3); }
+.crowd-banner.warning { background: rgba(255,190,61,0.1); border: 1px solid rgba(255,190,61,0.35); }
+.crowd-banner.high    { background: rgba(255,68,68,0.1);  border: 1px solid rgba(255,68,68,0.35); color: #ffa0a0; }
+.crowd-icon { font-size: 20px; }
+.crowd-text { flex: 1; }
+.crowd-count { font-size: 11px; font-family: monospace; color: var(--muted); margin-top: 2px; }
+
+/* ===================== SECTION ===================== */
+.section {
+  max-width: 1100px; margin: 0 auto; padding: 0 20px 60px;
+  position: relative; z-index: 1;
+}
+
+.section-title {
+  text-align: center;
+  font-family: 'Playfair Display', serif;
+  font-size: 28px; color: var(--gold3);
+  margin-bottom: 8px;
+}
+.section-divider {
+  text-align: center; color: var(--muted2);
+  font-size: 18px; letter-spacing: 8px;
+  margin-bottom: 30px;
+}
+
+/* ===================== TEMPLE CARDS ===================== */
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media(max-width: 600px) { .cards { grid-template-columns: 1fr; } }
+
+.card {
+  position: relative;
+  border-radius: 20px; overflow: hidden;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: transform 0.35s, box-shadow 0.35s;
+  background: var(--bg3);
+}
+.card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 60px rgba(255,120,0,0.25);
+}
+
+/* Fallback gradient backgrounds when images don't load */
+.card-bg {
+  width: 100%; height: 280px; object-fit: cover;
+  filter: brightness(0.7) saturate(1.2);
+  transition: filter 0.4s;
+  display: block;
+}
+.card:hover .card-bg { filter: brightness(0.85) saturate(1.3); }
+
+/* Temple image fallbacks as CSS gradient */
+.card-img-fallback {
+  width: 100%; height: 280px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 80px;
+}
+.basava-bg  { background: linear-gradient(135deg, #2d1200, #6b2800, #1a0800); }
+.bana-bg    { background: linear-gradient(135deg, #1a0030, #4a0060, #120020); }
+
+.card-gradient {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.3) 50%, transparent 100%);
+}
+
+.card-content {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 20px;
+}
+.card-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 700;
+  color: var(--text); margin-bottom: 6px;
+}
+.card-sub { font-size: 12px; color: var(--muted); }
+
+.card-badge {
+  position: absolute; top: 16px; right: 16px;
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+}
+.badge-live { background: rgba(255,68,68,0.9); color: white; }
+.badge-crowd-high { background: rgba(255,68,68,0.85); color: white; }
+.badge-crowd-ok   { background: rgba(0,255,166,0.85); color: #003; }
+
+.card-crowd-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(255,160,0,0.15);
+  border: 1px solid rgba(255,160,0,0.3);
+  border-radius: 20px; padding: 3px 10px;
+  font-size: 11px; color: var(--gold);
+}
+
+/* ===================== BOOKING PANEL ===================== */
+#booking { display: none; }
+
+.booking-header {
+  text-align: center; padding: 0 0 30px;
+}
+.booking-temple-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 32px; color: var(--gold);
+  text-shadow: 0 0 30px var(--glow);
+  margin-bottom: 6px;
+}
+.booking-address { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+
+/* Form */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media(max-width: 500px) { .form-row { grid-template-columns: 1fr; } }
+
+.input-group { margin-bottom: 14px; }
+.input-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 6px; display: block;
+}
+input, select {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,160,0,0.2);
+  background: rgba(255,160,0,0.05);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus { border-color: rgba(255,160,0,0.6); }
+input::placeholder { color: var(--muted2); }
+select option { background: #1e1205; }
+
+/* ===================== SLOT GRID ===================== */
+.slots-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 12px; display: flex;
+  align-items: center; justify-content: space-between;
+}
+.slot-legend { display: flex; gap: 12px; font-size: 10px; }
+.leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.slot {
+  padding: 16px 12px;
+  border-radius: 14px;
+  background: rgba(255,160,0,0.04);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.slot:hover:not(.full) { transform: translateY(-3px); }
+
+.slot-time { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.slot-count { font-size: 11px; font-family: monospace; margin-bottom: 4px; }
+.slot-status { font-size: 10px; letter-spacing: 0.5px; }
+.slot-crowd-warn { font-size: 9px; margin-top: 3px; opacity: 0.8; }
+
+.available { border: 1.5px solid var(--green); }
+.available .slot-status { color: var(--green); }
+
+.buffer { border: 1.5px solid var(--amber); }
+.buffer .slot-status { color: var(--amber); }
+
+.full { border: 1.5px solid var(--red); opacity: 0.5; cursor: not-allowed; }
+.full .slot-status { color: var(--red); }
+
+.slot.selected {
+  background: linear-gradient(135deg, rgba(255,152,0,0.3), rgba(255,87,34,0.3));
+  border-color: var(--gold2) !important;
+  box-shadow: 0 0 20px rgba(255,120,0,0.3);
+}
+.slot.selected::before {
+  content: '✓';
+  position: absolute; top: 6px; right: 10px;
+  font-size: 14px; color: var(--gold);
+}
+
+/* Crowd-restricted slot */
+.crowd-locked { border: 1.5px solid rgba(255,68,68,0.5) !important; opacity: 0.45; cursor: not-allowed; }
+.crowd-locked .slot-status { color: var(--red) !important; }
+
+/* ===================== BOOK BUTTON ===================== */
+.book-btn {
+  width: 100%; padding: 16px;
+  border-radius: 14px; border: none;
+  background: linear-gradient(90deg, #ff9800, #ff5722);
+  color: white; font-size: 15px; font-weight: 700;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer; letter-spacing: 0.5px;
+  transition: opacity 0.2s, transform 0.15s;
+  box-shadow: 0 6px 30px rgba(255,120,0,0.35);
+}
+.book-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+.book-btn:active { transform: scale(0.98); }
+.book-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.back-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--gold); font-size: 13px; font-weight: 600;
+  cursor: pointer; margin-bottom: 24px;
+  opacity: 0.8; transition: opacity 0.2s;
+  background: none; border: none; padding: 0;
+}
+.back-btn:hover { opacity: 1; }
+
+/* ===================== CONFIRMATION ===================== */
+#confirmation { display: none; text-align: center; padding: 40px 20px; }
+
+.confirm-icon { font-size: 64px; margin-bottom: 20px;
+  animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+
+.confirm-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px; color: var(--gold); margin-bottom: 10px;
+}
+
+.confirm-card {
+  background: rgba(255,160,0,0.06);
+  border: 1px solid rgba(255,160,0,0.2);
+  border-radius: 16px; padding: 20px;
+  max-width: 400px; margin: 20px auto;
+  font-size: 14px; line-height: 2;
+}
+.confirm-row { display: flex; justify-content: space-between; }
+.confirm-label { color: var(--muted); }
+.confirm-value { font-weight: 600; }
+
+.confirm-id {
+  font-size: 10px; font-family: monospace;
+  color: var(--muted2); margin-top: 8px;
+}
+
+.confirm-actions { margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-outline {
+  padding: 11px 20px; border-radius: 10px;
+  border: 1px solid rgba(255,160,0,0.3);
+  background: transparent; color: var(--gold);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  transition: all 0.2s;
+}
+.btn-outline:hover { background: rgba(255,160,0,0.1); }
+
+/* ===================== KAVACH INTEGRATION STRIP ===================== */
+.kavach-strip {
+  background: rgba(255,160,0,0.05);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 18px;
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 24px; font-size: 12px;
+}
+.kavach-strip-icon { font-size: 24px; }
+.kavach-strip-title { font-weight: 700; color: var(--gold); margin-bottom: 2px; }
+.kavach-strip-sub { color: var(--muted); }
+
+/* ===================== FOOTER ===================== */
+.footer {
+  text-align: center; padding: 30px 20px;
+  font-size: 11px; color: var(--muted2);
+  border-top: 1px solid rgba(255,160,0,0.08);
+  position: relative; z-index: 1;
+}
+
+/* ===================== LOADING SPINNER ===================== */
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: white; border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  vertical-align: middle; margin-right: 6px;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ===================== TOAST ===================== */
+.toast {
+  position: fixed; bottom: 30px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #1e1205; border: 1px solid rgba(255,160,0,0.3);
+  border-radius: 10px; padding: 10px 20px;
+  font-size: 13px; font-weight: 600;
+  z-index: 9999; opacity: 0;
+  transition: all 0.3s; pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+
+<body>
+
+<!-- ========== HERO ========== -->
+<div class="hero">
+  <div class="hero-glow"></div>
+
+  <div class="kavach-badge">🛡 KAVACH-BLR</div>
+
+  <span class="om-symbol">🕉️</span>
+  <h1>Sacred Aarti Booking</h1>
+  <p class="hero-sub">Divine Darshan · Basavanagudi · Banashankari</p>
+
+  <div class="diyas">
+    <span class="diya">🪔</span>
+    <span class="diya">🪔</span>
+    <span class="diya">🪔</span>
+    <span class="diya">🪔</span>
+    <span class="diya">🪔</span>
+  </div>
+
+  <!-- AI Status -->
+  <div id="ai-status-badge" class="ai-status offline" style="display:inline-flex;">
+    <span class="ai-dot"></span>
+    <span id="ai-status-text">KAVACH AI: Connecting…</span>
+  </div>
+</div>
+
+<!-- ========== CROWD BANNER ========== -->
+<div class="section" style="padding-bottom:0;">
+  <div id="crowd-banner" class="crowd-banner normal">
+    <span class="crowd-icon">👥</span>
+    <div class="crowd-text">
+      <div id="crowd-msg">Crowd levels nominal — All darshan slots available</div>
+      <div class="crowd-count" id="crowd-detail">Connecting to KAVACH AI system…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TEMPLES PAGE ========== -->
+<div id="temples" class="section" style="padding-top:30px;">
+
+  <h2 class="section-title">Choose Your Temple</h2>
+  <div class="section-divider">✦ ✦ ✦</div>
+
+  <div class="kavach-strip">
+    <span class="kavach-strip-icon">🤖</span>
+    <div>
+      <div class="kavach-strip-title">KAVACH AI Crowd Intelligence Active</div>
+      <div class="kavach-strip-sub">Slot availability updates in real-time based on live crowd data from Basavanagudi & Banashankari</div>
+    </div>
+  </div>
+
+  <div class="cards">
+
+    <!-- BASAVANAGUDI -->
+    <div class="card" id="card-basava" onclick="openTemple('basava')">
+      <div class="card-img-fallback basava-bg">🐂</div>
+      <div class="card-gradient"></div>
+      <span class="card-badge badge-live" id="badge-basava">● LIVE AARTI</span>
+      <div class="card-content">
+        <div class="card-title">Basavanagudi Temple</div>
+        <div class="card-sub" style="margin-bottom:8px;">Bull Temple Road · Basavanagudi</div>
+        <span class="card-crowd-pill" id="crowd-pill-basava">👥 Checking…</span>
+      </div>
+    </div>
+
+    <!-- BANASHANKARI -->
+    <div class="card" id="card-bana" onclick="openTemple('banashankari')">
+      <div class="card-img-fallback bana-bg">🛕</div>
+      <div class="card-gradient"></div>
+      <span class="card-badge badge-live" id="badge-bana">● LIVE AARTI</span>
+      <div class="card-content">
+        <div class="card-title">Banashankari Temple</div>
+        <div class="card-sub" style="margin-bottom:8px;">Kanakapura Road · Banashankari</div>
+        <span class="card-crowd-pill" id="crowd-pill-bana">👥 Checking…</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== BOOKING PAGE ========== -->
+<div id="booking" class="section" style="padding-top:20px;">
+
+  <button class="back-btn" onclick="goBack()">← Back to Temples</button>
+
+  <div class="booking-header">
+    <div class="booking-temple-name" id="booking-title">Temple Name</div>
+    <div class="booking-address" id="booking-address">Address</div>
+  </div>
+
+  <!-- KAVACH Crowd Warning (shown when crowd is high) -->
+  <div id="crowd-warning-booking" class="crowd-banner high" style="margin-bottom:20px;display:none;">
+    <span class="crowd-icon">🚫</span>
+    <div class="crowd-text">
+      <div>KAVACH AI: High crowd detected — Slot capacity reduced to protect devotee safety</div>
+      <div class="crowd-count" id="crowd-warning-detail">Real-time AI restriction active</div>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="input-group">
+      <label class="input-label">Full Name</label>
+      <input id="name" type="text" placeholder="e.g. Arjun Sharma" autocomplete="name"/>
+    </div>
+    <div class="input-group">
+      <label class="input-label">Phone Number</label>
+      <input id="phone" type="tel" placeholder="10-digit mobile" autocomplete="tel" maxlength="10"/>
+    </div>
+  </div>
+
+  <div class="input-group">
+    <label class="input-label">Number of Devotees</label>
+    <select id="devotees">
+      <option value="1">1 Devotee</option>
+      <option value="2">2 Devotees</option>
+      <option value="3">3 Devotees</option>
+      <option value="4">4 Devotees (Family)</option>
+    </select>
+  </div>
+
+  <div>
+    <div class="slots-label">
+      <span>Select Darshan Slot</span>
+      <span class="slot-legend">
+        <span><span class="leg-dot" style="background:var(--green)"></span> Open</span>
+        <span><span class="leg-dot" style="background:var(--amber)"></span> Limited</span>
+        <span><span class="leg-dot" style="background:var(--red)"></span> Full</span>
+      </span>
+    </div>
+    <div class="slot-grid" id="slots"></div>
+  </div>
+
+  <button class="book-btn" id="book-btn" onclick="book()">
+    Confirm Darshan Booking
+  </button>
+
+</div>
+
+<!-- ========== CONFIRMATION ========== -->
+<div id="confirmation" class="section">
+  <div class="confirm-icon">🙏</div>
+  <div class="confirm-title">Booking Confirmed!</div>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:4px;">
+    Your darshan slot has been reserved. Arrive 15 min early.
+  </p>
+
+  <div class="confirm-card" id="confirm-details"></div>
+
+  <div class="confirm-actions">
+    <button class="btn-outline" onclick="bookAnother()">Book Another Slot</button>
+    <button class="btn-outline" onclick="window.location.href='index.html'">Back to Home</button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  🛡 KAVACH-BLR · Sacred Aarti Booking · Powered by AI Crowd Intelligence<br>
+  Basavanagudi · Banashankari · South Bangalore
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ========== SCRIPTS ========== -->
+<script>
+
+// ===================== SUPABASE =====================
+const { createClient } = supabase;
+const sb = createClient(
+  "https://dclolbzepcgrmpqrwiql.supabase.co",
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjbG9sYnplcGNncm1wcXJ3aXFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0MTkwNTMsImV4cCI6MjA4OTk5NTA1M30.xFd1mnS1TFyR3shpS7L0_x6yK23cFqNeqtTD2cQ52V0"
+);
+
+// ===================== STATE =====================
+let currentTemple = "";
+let selectedSlot   = null;
+let crowdStatus    = "NORMAL";   // NORMAL | WARNING | HIGH
+let crowdCount     = 0;
+let aiConnected    = false;
+
+const TIMES = [
+  { time: "5:30 AM",  label: "Dawn Aarti" },
+  { time: "6:30 AM",  label: "Sunrise" },
+  { time: "7:30 AM",  label: "Morning" },
+  { time: "8:30 AM",  label: "Pratah" },
+  { time: "9:30 AM",  label: "Madhya" },
+  { time: "10:30 AM", label: "Late Morning" },
+  { time: "5:00 PM",  label: "Sandhya Aarti" },
+  { time: "7:00 PM",  label: "Evening" },
+];
+
+// Capacity limits driven by crowd AI
+function getSlotCap() {
+  if (crowdStatus === "HIGH")    return 2;
+  if (crowdStatus === "WARNING") return 4;
+  return 5;
+}
+
+// ===================== KAVACH AI POLL =====================
+async function pollAI() {
+  try {
+    const res = await fetch("http://127.0.0.1:5000/status", { signal: AbortSignal.timeout(2000) });
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+
+    aiConnected = true;
+    crowdCount  = data.count || 0;
+
+    if      (crowdCount >= 30) crowdStatus = "HIGH";
+    else if (crowdCount >= 15) crowdStatus = "WARNING";
+    else                        crowdStatus = "NORMAL";
+
+    updateCrowdUI();
+  } catch {
+    aiConnected = false;
+    // Keep current status but show disconnected
+    updateAIBadge(false);
+  }
+}
+
+function updateAIBadge(connected) {
+  const badge = document.getElementById("ai-status-badge");
+  const text  = document.getElementById("ai-status-text");
+  if (connected) {
+    badge.className = "ai-status";
+    text.textContent = `KAVACH AI: Connected · ${crowdCount} people detected`;
+  } else {
+    badge.className = "ai-status offline";
+    text.textContent = "KAVACH AI: Offline (demo mode)";
+  }
+}
+
+function updateCrowdUI() {
+  updateAIBadge(aiConnected);
+
+  const banner = document.getElementById("crowd-banner");
+  const msg    = document.getElementById("crowd-msg");
+  const detail = document.getElementById("crowd-detail");
+
+  // Crowd pills on temple cards
+  const src = aiConnected ? `${crowdCount} people detected` : "AI offline — using defaults";
+  document.getElementById("crowd-pill-basava").textContent = `👥 ${src}`;
+  document.getElementById("crowd-pill-bana").textContent   = `👥 ${src}`;
+
+  if (crowdStatus === "HIGH") {
+    banner.className = "crowd-banner high";
+    msg.textContent  = "🚨 HIGH CROWD — Slot capacity reduced. Book early to secure darshan.";
+    detail.textContent = `KAVACH AI: ${crowdCount} people · Sanctum at capacity · Slots limited to 2/session`;
+    document.getElementById("badge-basava").textContent = "⚠ HIGH CROWD";
+    document.getElementById("badge-basava").className   = "card-badge badge-crowd-high";
+    document.getElementById("badge-bana").textContent   = "⚠ HIGH CROWD";
+    document.getElementById("badge-bana").className     = "card-badge badge-crowd-high";
+  } else if (crowdStatus === "WARNING") {
+    banner.className = "crowd-banner warning";
+    msg.textContent  = "⚠️ Moderate crowd — Limited slots available. Please book in advance.";
+    detail.textContent = `KAVACH AI: ${crowdCount} people · ${getSlotCap()} bookings per slot`;
+  } else {
+    banner.className = "crowd-banner normal";
+    msg.textContent  = "✅ Crowd levels nominal — All darshan slots available";
+    detail.textContent = aiConnected
+      ? `KAVACH AI: ${crowdCount} people · ${getSlotCap()} bookings per slot · Conditions clear`
+      : "KAVACH AI offline — default limits active";
+    document.getElementById("badge-basava").textContent = "● LIVE AARTI";
+    document.getElementById("badge-basava").className   = "card-badge badge-live";
+    document.getElementById("badge-bana").textContent   = "● LIVE AARTI";
+    document.getElementById("badge-bana").className     = "card-badge badge-live";
+  }
+
+  // Update booking-page warning
+  const bwarn = document.getElementById("crowd-warning-booking");
+  if (crowdStatus === "HIGH") {
+    bwarn.style.display = "flex";
+    document.getElementById("crowd-warning-detail").textContent =
+      `${crowdCount} people detected · Max ${getSlotCap()} bookings per slot active`;
+  } else {
+    bwarn.style.display = "none";
+  }
+
+  // Re-render slots if booking page open
+  if (currentTemple) renderSlots();
+}
+
+// Poll every 3 seconds
+pollAI();
+setInterval(pollAI, 3000);
+
+// ===================== NAVIGATION =====================
+function openTemple(name) {
+  currentTemple = name;
+  selectedSlot  = null;
+
+  const info = {
+    basava:       { title: "Basavanagudi Temple",  address: "Bull Temple Road, Basavanagudi, Bengaluru — 560004" },
+    banashankari: { title: "Banashankari Temple",  address: "Kanakapura Road, Banashankari, Bengaluru — 560070" },
+  };
+
+  document.getElementById("booking-title").textContent   = info[name].title;
+  document.getElementById("booking-address").textContent = info[name].address;
+
+  hide("temples");
+  hide("confirmation");
+  show("booking");
+
+  renderSlots();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function goBack() {
+  currentTemple = "";
+  selectedSlot  = null;
+  hide("booking");
+  hide("confirmation");
+  show("temples");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function bookAnother() {
+  hide("confirmation");
+  show("temples");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function show(id) { document.getElementById(id).style.display = "block"; }
+function hide(id) { document.getElementById(id).style.display = "none"; }
+
+// ===================== RENDER SLOTS =====================
+async function renderSlots() {
+  const container = document.getElementById("slots");
+  container.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--muted)"><span class="spinner"></span> Loading slots…</div>`;
+
+  let existing = [];
+  try {
+    const { data, error } = await sb.from("bookings").select("slot, status")
+      .eq("temple", currentTemple);
+    if (!error && data) existing = data;
+  } catch {}
+
+  const cap = getSlotCap();
+  container.innerHTML = "";
+
+  TIMES.forEach(({ time, label }) => {
+    const confirmed = existing.filter(b => b.slot === time && b.status === "confirmed").length;
+    const pct       = confirmed / cap;
+
+    let statusClass, statusText;
+    if (confirmed >= cap)         { statusClass = "full";      statusText = "FULL"; }
+    else if (pct >= 0.6)          { statusClass = "buffer";    statusText = "LIMITED"; }
+    else                          { statusClass = "available"; statusText = "OPEN"; }
+
+    // Crowd lock: if HIGH, further restrict early-morning peak slots
+    const peakSlots = ["5:30 AM", "6:30 AM"];
+    const crowdLock = crowdStatus === "HIGH" && peakSlots.includes(time) && confirmed >= 1;
+    if (crowdLock) { statusClass = "crowd-locked"; statusText = "AI RESTRICTED"; }
+
+    const div = document.createElement("div");
+    div.className = `slot ${statusClass}`;
+    div.dataset.time = time;
+    div.innerHTML = `
+      <div class="slot-time">${time}</div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">${label}</div>
+      <div class="slot-count">${confirmed}/${cap} booked</div>
+      <div class="slot-status">${statusText}</div>
+      ${crowdLock ? '<div class="slot-crowd-warn">🤖 KAVACH restricted</div>' : ""}
+    `;
+
+    if (statusClass !== "full" && !crowdLock) {
+      div.addEventListener("click", () => {
+        document.querySelectorAll(".slot").forEach(s => s.classList.remove("selected"));
+        div.classList.add("selected");
+        selectedSlot = time;
+      });
+    }
+
+    container.appendChild(div);
+  });
+}
+
+// ===================== BOOK =====================
+async function book() {
+  const name     = document.getElementById("name").value.trim();
+  const phone    = document.getElementById("phone").value.trim();
+  const devotees = parseInt(document.getElementById("devotees").value);
+
+  if (!name)           { showToast("⚠ Please enter your name"); return; }
+  if (!/^\d{10}$/.test(phone)) { showToast("⚠ Enter a valid 10-digit number"); return; }
+  if (!selectedSlot)   { showToast("⚠ Please select a time slot"); return; }
+
+  const btn = document.getElementById("book-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Confirming…';
+
+  try {
+    // Re-check current slot count
+    const { data: existing } = await sb.from("bookings").select("id")
+      .eq("slot", selectedSlot).eq("temple", currentTemple).eq("status", "confirmed");
+
+    const cap = getSlotCap();
+    if ((existing?.length || 0) >= cap) {
+      showToast("🚫 Slot just filled — please choose another");
+      await renderSlots();
+      btn.disabled = false;
+      btn.innerHTML = "Confirm Darshan Booking";
+      return;
+    }
+
+    // AI crowd check
+    if (crowdStatus === "HIGH") {
+      const peakSlots = ["5:30 AM", "6:30 AM"];
+      if (peakSlots.includes(selectedSlot) && (existing?.length || 0) >= 1) {
+        showToast("🤖 KAVACH AI: Peak slot restricted due to high crowd");
+        btn.disabled = false;
+        btn.innerHTML = "Confirm Darshan Booking";
+        return;
+      }
+    }
+
+    // Generate booking ID
+    const bookingId = "KVH-" + Date.now().toString(36).toUpperCase().slice(-6);
+
+    // Insert booking
+    const { error } = await sb.from("bookings").insert([{
+      name,
+      phone,
+      temple:   currentTemple,
+      slot:     selectedSlot,
+      status:   "confirmed",
+      devotees,
+      booking_id: bookingId,
+      crowd_status: crowdStatus,
+    }]);
+
+    if (error) throw error;
+
+    // Show confirmation
+    const templeNames = {
+      basava:       "Basavanagudi Temple",
+      banashankari: "Banashankari Temple",
+    };
+
+    document.getElementById("confirm-details").innerHTML = `
+      <div class="confirm-row"><span class="confirm-label">Temple</span><span class="confirm-value">${templeNames[currentTemple]}</span></div>
+      <div class="confirm-row"><span class="confirm-label">Name</span><span class="confirm-value">${name}</span></div>
+      <div class="confirm-row"><span class="confirm-label">Slot</span><span class="confirm-value">${selectedSlot}</span></div>
+      <div class="confirm-row"><span class="confirm-label">Devotees</span><span class="confirm-value">${devotees}</span></div>
+      <div class="confirm-row"><span class="confirm-label">Phone</span><span class="confirm-value">${phone}</span></div>
+      <div class="confirm-id">Booking ID: ${bookingId}</div>
+    `;
+
+    hide("booking");
+    show("confirmation");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    // Voice announcement
+    if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(
+        `Booking confirmed for ${name}. Your darshan slot at ${templeNames[currentTemple]} is ${selectedSlot}. Please arrive 15 minutes early.`
+      );
+      u.lang = "en-IN"; u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    }
+
+  } catch (err) {
+    showToast("❌ Booking failed — " + (err.message || "Try again"));
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = "Confirm Darshan Booking";
+  }
+}
+
+// ===================== TOAST =====================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
+}
+
+</script>
+</body>
+</html>
